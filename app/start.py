@@ -1,36 +1,26 @@
-import streamlit as st
 import pandas as pd
+import streamlit as st
+from core.data_loader import load_data,DataLoaderError
+from analysis.data_classifier import column_table,summarize
 
-st.set_page_config(
-    page_title="TEST",
-    layout="wide"
-)
-st.title('App')
-st.header("TEST")
-st.subheader("SUbhead")
-csv=st.file_uploader(label="CSV",type="csv")
-if csv is not None:
-    #missing_values&dtypes
-    df=pd.read_csv(csv)
-    col_names=pd.Series(df.columns.tolist())
-    data_dtypes=pd.Series(df.dtypes.to_numpy())
-    missing_values=df.isna().sum().to_numpy()
-    unique=df.nunique(dropna=True).to_numpy()
-    df2=pd.DataFrame({'colname':col_names,'dtype':data_dtypes,'missing_values':missing_values,'unique_values':unique})
-    #dtype profiling
-    data_profiling={
-        "numerical":   df.select_dtypes(include="number").columns.tolist(),
-        "categorical": df.select_dtypes(
-                           exclude=["number", "bool", "datetime", "datetimetz", "timedelta"]
-                       ).columns.tolist(),
-        "datetime":    df.select_dtypes(include=["datetime", "datetimetz"]).columns.tolist(),
-        "boolean":     df.select_dtypes(include="bool").columns.tolist(),
-    }
-    summary={}
-    for cat,coluns in data_profiling.items():
-        summary[cat]=len(coluns)
-    st.table(summary)
+st.set_page_config(page_title="AI Analysis Toolkit", layout="wide")
+st.title("AI Data Science Toolkit")
 
+uploaded_file = st.file_uploader("Upload your CSV", type="csv")
 
+if uploaded_file is not None:
+    try:
+        df = load_data(uploaded_file)
+        st.subheader("Preview")
+        st.dataframe(df.head())
+        st.subheader("Column details")
+        st.dataframe(column_table(df))
+        st.subheader("Type summary")
+        st.dataframe(summarize(df))
+    except DataLoaderError as e:
+        st.error(f"Unable to load dataset: {e}")
+
+    except Exception as e:
+        st.error(f"Unexpected error: {e}")
 else:
     st.write("Inserted CSV is empty")
